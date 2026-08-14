@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css" />
+    <title>Генератор паролей</title>
+  </head>
+  <body>
+    <main id="app" class="min-h-screen bg-gradient-to-br from-violet-100 via-fuchsia-50 to-purple-200 flex flex-col items-center gap-5 p-4 sm:p-8 transition-colors duration-300">
+      <nav class="w-full max-w-[618px]">
+        <div class="flex flex-col gap-3 items-center">
+          <div class="flex items-center gap-4">
+            <h1 class="text-3xl sm:text-4xl font-black text-violet-950 transition-colors duration-300">Free Strong Password Generator</h1>
+            <button id="darkModeBtn" type="button" aria-label="Включить тёмную тему" class="bg-white text-violet-600 w-14 h-14 rounded-full flex items-center justify-center text-2xl transition-all hover:scale-110 shadow-lg shadow-violet-200 shrink-0">
+              <i class="fa-solid fa-moon"></i>
+            </button>
+          </div>
+          <p class="text-violet-500 text-center">Create secure passwords instantly — settings stay in your browser</p>
+        </div>
+      </nav>
+
+      <section data-theme-card class="flex flex-col gap-5 bg-white/90 backdrop-blur w-full max-w-[618px] p-5 sm:p-10 rounded-2xl shadow-xl shadow-violet-200/60 transition-colors duration-300">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input id="passwordOutput" type="text" readonly aria-label="Сгенерированный пароль" placeholder="Нажмите кнопку генерации" class="bg-violet-100 text-violet-950 min-w-0 flex-1 h-[73px] rounded-xl p-4 outline-none ring-violet-400 focus:ring-2 transition-colors duration-300" />
+          <button id="copyBtn" type="button" class="bg-violet-600 hover:bg-violet-700 text-white font-bold sm:w-[128px] h-[73px] rounded-xl transition-all active:scale-95">
+            <i class="fa-regular fa-clipboard"></i> <span id="copyText">Copy</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <div class="w-full h-[10px] bg-violet-100 rounded-full overflow-hidden">
+            <div id="strengthBar" class="h-full bg-fuchsia-500 transition-all duration-300 rounded-full"></div>
+          </div>
+          <p id="strengthText" class="font-bold text-fuchsia-600">Weak</p>
+          <div class="flex items-center justify-between">
+            <p class="text-xl font-bold">Password Length</p>
+            <span id="lengthValue" class="bg-violet-600 text-white px-4 py-2 rounded-xl font-bold">16</span>
+          </div>
+          <input id="lengthInput" type="range" min="6" max="32" value="16" aria-label="Длина пароля" class="w-full accent-violet-600 cursor-pointer" />
+        </div>
+
+        <form id="passwordForm" class="flex flex-col gap-3">
+          <label data-option-row class="min-h-[52px] bg-violet-100 rounded-xl flex items-center gap-3 px-4 text-lg font-bold cursor-pointer transition-colors duration-300">
+            <input type="checkbox" id="uppercaseInput" class="w-6 h-6 accent-violet-600" checked /> Uppercase Letters (A-Z)
+          </label>
+          <label data-option-row class="min-h-[52px] bg-violet-100 rounded-xl flex items-center gap-3 px-4 text-lg font-bold cursor-pointer transition-colors duration-300">
+            <input type="checkbox" id="lowercaseInput" class="w-6 h-6 accent-violet-600" checked /> Lowercase Letters (a-z)
+          </label>
+          <label data-option-row class="min-h-[52px] bg-violet-100 rounded-xl flex items-center gap-3 px-4 text-lg font-bold cursor-pointer transition-colors duration-300">
+            <input type="checkbox" id="numbersInput" class="w-6 h-6 accent-violet-600" checked /> Numbers (0-9)
+          </label>
+          <label data-option-row class="min-h-[52px] bg-violet-100 rounded-xl flex items-center gap-3 px-4 text-lg font-bold cursor-pointer transition-colors duration-300">
+            <input type="checkbox" id="symbolsInput" class="w-6 h-6 accent-violet-600" checked /> Symbols (!@#$%^&amp;*)
+          </label>
+          <p id="optionsError" class="hidden text-sm font-bold text-rose-600" role="alert">Выберите хотя бы один набор символов.</p>
+          <button id="generateBtn" type="submit" class="w-full min-h-[78px] bg-gradient-to-r from-violet-700 to-fuchsia-600 hover:from-violet-800 hover:to-fuchsia-700 rounded-xl flex items-center justify-center gap-3 px-4 text-lg font-bold text-white shadow-lg shadow-violet-300 transition-all active:scale-[0.98]">
+            <i class="fa-solid fa-wand-magic-sparkles text-yellow-300"></i> GENERATE NEW PASSWORD
+          </button>
+        </form>
+      </section>
+
+      <section data-theme-card class="bg-white/90 border-l-4 border-fuchsia-500 rounded-xl p-5 min-h-[123px] w-full max-w-[618px] flex gap-3 items-start shadow-lg shadow-violet-200/40 transition-colors duration-300">
+        <span class="font-bold text-lg shrink-0">🔒</span>
+        <p><strong>100% Private &amp; Secure:</strong> <span class="text-violet-500">The password is generated locally and is never saved. Only generator settings are kept in localStorage.</span></p>
+      </section>
+
+      <section data-theme-card class="bg-white/90 rounded-xl p-5 w-full max-w-[618px] min-h-[210px] flex flex-col gap-3 shadow-lg shadow-violet-200/40 transition-colors duration-300">
+        <h2 class="text-xl font-bold">Why Use a Strong Password Generator?</h2>
+        <p class="text-violet-500">Creating strong, unique passwords for every account is essential for online security. This generator uses your browser's cryptographic API and lets you customize password length and character types without sending data anywhere.</p>
+      </section>
+    </main>
+    <script src="script.js"></script>
+  </body>
+</html>

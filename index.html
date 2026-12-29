@@ -1,76 +1,126 @@
 <!doctype html>
 <html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css" />
-    <title>Генератор паролей</title>
-  </head>
-  <body>
-    <main id="app" class="min-h-screen bg-gradient-to-br from-violet-100 via-fuchsia-50 to-purple-200 flex flex-col items-center gap-5 p-4 sm:p-8 transition-colors duration-300">
-      <nav class="w-full max-w-[618px]">
-        <div class="flex flex-col gap-3 items-center">
-          <div class="flex items-center gap-4">
-            <h1 class="text-3xl sm:text-4xl font-black text-violet-950 transition-colors duration-300">Free Strong Password Generator</h1>
-            <button id="darkModeBtn" type="button" aria-label="Включить тёмную тему" class="bg-white text-violet-600 w-14 h-14 rounded-full flex items-center justify-center text-2xl transition-all hover:scale-110 shadow-lg shadow-violet-200 shrink-0">
-              <i class="fa-solid fa-moon"></i>
-            </button>
-          </div>
-          <p class="text-violet-500 text-center">Create secure passwords instantly — settings stay in your browser</p>
-        </div>
-      </nav>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Надёжный генератор паролей — работает локально в браузере, ничего не отправляет." />
+  <title>Генератор паролей</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%237c3aed'/%3E%3Crect x='9' y='14' width='14' height='10' rx='2' fill='white'/%3E%3Cpath d='M12 14v-3a4 4 0 0 1 8 0v3' stroke='white' stroke-width='2.4' fill='none'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f5f3ff; --bg2: #ede9fe; --card: #ffffffcc; --ink: #1e1b4b; --muted: #6b66a0; --line: #1e1b4b14;
+      --field: #f3f0ff; --accent: #7c3aed; --accent2: #db2777; --shadow: 0 30px 60px -30px #4c1d9540;
+    }
+    :root[data-theme="dark"] {
+      --bg: #0b0a1a; --bg2: #1a1338; --card: #16142ccc; --ink: #ede9fe; --muted: #a39fcf; --line: #ffffff14;
+      --field: #221d44; --accent: #a78bfa; --accent2: #f472b6; --shadow: 0 30px 60px -30px #000c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: Manrope, system-ui, sans-serif; color: var(--ink);
+      background: radial-gradient(800px 500px at 90% -10%, color-mix(in srgb, var(--accent2) 22%, transparent), transparent 60%),
+                  radial-gradient(700px 500px at -10% 100%, color-mix(in srgb, var(--accent) 25%, transparent), transparent 60%), var(--bg);
+      transition: background-color .3s, color .3s; -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .wrap { width: min(640px, calc(100% - 32px)); margin: 0 auto; padding: 48px 0 64px; display: grid; gap: 18px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .logo { display: flex; align-items: center; gap: 12px; }
+    .logo-mark { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 10px 30px -8px var(--accent); }
+    h1 { margin: 0; font-size: clamp(24px, 5vw, 32px); font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+    .sub { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+    .icon-btn { width: 46px; height: 46px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; font-size: 20px; transition: transform .2s; backdrop-filter: blur(10px); }
+    .icon-btn:hover { transform: rotate(-12deg) scale(1.06); }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 24px; box-shadow: var(--shadow); backdrop-filter: blur(14px); }
+    .output { display: flex; gap: 10px; }
+    .password { flex: 1; min-width: 0; height: 68px; border-radius: 16px; border: 1px solid var(--line); background: var(--field); padding: 0 18px; font: 700 clamp(16px, 3.6vw, 22px) 'JetBrains Mono', monospace; letter-spacing: .02em; outline: none; overflow-x: auto; }
+    .btn { border: 0; border-radius: 16px; font-weight: 700; transition: transform .15s, box-shadow .2s, filter .2s; }
+    .btn:active { transform: scale(.97); }
+    .btn-icon { width: 68px; height: 68px; background: var(--field); border: 1px solid var(--line); font-size: 22px; }
+    .btn-icon:hover { filter: brightness(1.05); }
+    .copy { min-width: 120px; padding: 0 18px; background: var(--ink); color: var(--bg); }
+    .copy.done { background: #16a34a; color: #fff; }
+    .meter { margin-top: 18px; display: flex; gap: 6px; }
+    .meter span { flex: 1; height: 8px; border-radius: 99px; background: var(--field); transition: background .3s; }
+    .strength { margin-top: 10px; display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; }
+    .strength small { color: var(--muted); font-weight: 600; }
+    .row { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 14px; }
+    .row b { font-size: 17px; }
+    .badge { min-width: 52px; text-align: center; padding: 8px 12px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; font: 700 16px 'JetBrains Mono', monospace; }
+    input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; cursor: pointer; }
+    .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+    .opt { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--field); border: 1px solid var(--line); cursor: pointer; font-weight: 700; font-size: 14px; transition: border-color .2s; user-select: none; }
+    .opt:has(input:checked) { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+    .opt input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
+    .opt small { display: block; color: var(--muted); font: 500 12px 'JetBrains Mono', monospace; }
+    .error { margin: 12px 0 0; color: #e11d48; font-size: 14px; font-weight: 700; }
+    .generate { width: 100%; margin-top: 18px; height: 64px; font-size: 16px; color: #fff; background: linear-gradient(90deg, var(--accent), var(--accent2)); box-shadow: 0 14px 30px -12px var(--accent); }
+    .generate:hover { filter: brightness(1.08); }
+    .history h2, .info h2 { margin: 0 0 12px; font-size: 16px; }
+    .history ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .history li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--field); font: 500 13px 'JetBrains Mono', monospace; }
+    .history li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .history li button { border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 700; font-family: Manrope, sans-serif; }
+    .history li button:hover { color: var(--accent); }
+    .empty { color: var(--muted); font-size: 14px; margin: 0; }
+    .info { display: flex; gap: 14px; }
+    .info p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+    .info .ico { font-size: 22px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 520px) { .options { grid-template-columns: 1fr; } .copy { min-width: 0; } .output { flex-wrap: wrap; } .password { flex-basis: 100%; } .output .btn { flex: 1; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="logo">
+        <span class="logo-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+        <div><h1>Генератор паролей</h1><p class="sub">Надёжные пароли за секунду</p></div>
+      </div>
+      <button id="themeBtn" class="icon-btn" type="button" aria-label="Переключить тему">🌙</button>
+    </header>
 
-      <section data-theme-card class="flex flex-col gap-5 bg-white/90 backdrop-blur w-full max-w-[618px] p-5 sm:p-10 rounded-2xl shadow-xl shadow-violet-200/60 transition-colors duration-300">
-        <div class="flex flex-col sm:flex-row gap-3">
-          <input id="passwordOutput" type="text" readonly aria-label="Сгенерированный пароль" placeholder="Нажмите кнопку генерации" class="bg-violet-100 text-violet-950 min-w-0 flex-1 h-[73px] rounded-xl p-4 outline-none ring-violet-400 focus:ring-2 transition-colors duration-300" />
-          <button id="copyBtn" type="button" class="bg-violet-600 hover:bg-violet-700 text-white font-bold sm:w-[128px] h-[73px] rounded-xl transition-all active:scale-95">
-            <i class="fa-regular fa-clipboard"></i> <span id="copyText">Copy</span>
-          </button>
-        </div>
+    <section class="card">
+      <div class="output">
+        <input id="passwordOutput" class="password" type="text" readonly aria-label="Сгенерированный пароль" spellcheck="false" />
+        <button id="refreshBtn" class="btn btn-icon" type="button" aria-label="Сгенерировать заново" title="Сгенерировать заново">↻</button>
+        <button id="copyBtn" class="btn copy" type="button">Копировать</button>
+      </div>
+      <div class="meter" id="meter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <p class="strength"><span id="strengthText">—</span><small id="entropyText"></small></p>
+    </section>
 
-        <div class="flex flex-col gap-3">
-          <div class="w-full h-[10px] bg-violet-100 rounded-full overflow-hidden">
-            <div id="strengthBar" class="h-full bg-fuchsia-500 transition-all duration-300 rounded-full"></div>
-          </div>
-          <p id="strengthText" class="font-bold text-fuchsia-600">Weak</p>
-          <div class="flex items-center justify-between">
-            <p class="text-xl font-bold">Password Length</p>
-            <span id="lengthValue" class="bg-violet-600 text-white px-4 py-2 rounded-xl font-bold">16</span>
-          </div>
-          <input id="lengthInput" type="range" min="6" max="32" value="16" aria-label="Длина пароля" class="w-full accent-violet-600 cursor-pointer" />
-        </div>
+    <form id="passwordForm" class="card">
+      <div class="row"><b>Длина пароля</b><span id="lengthValue" class="badge">16</span></div>
+      <input id="lengthInput" type="range" min="6" max="64" value="16" aria-label="Длина пароля" />
+      <div class="options">
+        <label class="opt"><input type="checkbox" id="uppercase" checked /><span>Заглавные<small>A–Z</small></span></label>
+        <label class="opt"><input type="checkbox" id="lowercase" checked /><span>Строчные<small>a–z</small></span></label>
+        <label class="opt"><input type="checkbox" id="numbers" checked /><span>Цифры<small>0–9</small></span></label>
+        <label class="opt"><input type="checkbox" id="symbols" checked /><span>Символы<small>!@#$%^&amp;*</small></span></label>
+        <label class="opt" style="grid-column:1/-1"><input type="checkbox" id="noAmbiguous" /><span>Без похожих символов<small>исключить 0 O o 1 l I |</small></span></label>
+      </div>
+      <p id="optionsError" class="error" role="alert" hidden>Выберите хотя бы один набор символов.</p>
+      <button class="btn generate" type="submit">✨ Сгенерировать новый пароль</button>
+    </form>
 
-        <form id="passwordForm" class="flex flex-col gap-3">
-          <label data-option-row class="min-h-[52px] bg-violet-100 rounded-xl flex items-center gap-3 px-4 text-lg font-bold cursor-pointer transition-colors duration-300">
-            <input type="checkbox" id="uppercaseInput" class="w-6 h-6 accent-violet-600" checked /> Uppercase Letters (A-Z)
-          </label>
-          <label data-option-row class="min-h-[52px] bg-violet-100 rounded-xl flex items-center gap-3 px-4 text-lg font-bold cursor-pointer transition-colors duration-300">
-            <input type="checkbox" id="lowercaseInput" class="w-6 h-6 accent-violet-600" checked /> Lowercase Letters (a-z)
-          </label>
-          <label data-option-row class="min-h-[52px] bg-violet-100 rounded-xl flex items-center gap-3 px-4 text-lg font-bold cursor-pointer transition-colors duration-300">
-            <input type="checkbox" id="numbersInput" class="w-6 h-6 accent-violet-600" checked /> Numbers (0-9)
-          </label>
-          <label data-option-row class="min-h-[52px] bg-violet-100 rounded-xl flex items-center gap-3 px-4 text-lg font-bold cursor-pointer transition-colors duration-300">
-            <input type="checkbox" id="symbolsInput" class="w-6 h-6 accent-violet-600" checked /> Symbols (!@#$%^&amp;*)
-          </label>
-          <p id="optionsError" class="hidden text-sm font-bold text-rose-600" role="alert">Выберите хотя бы один набор символов.</p>
-          <button id="generateBtn" type="submit" class="w-full min-h-[78px] bg-gradient-to-r from-violet-700 to-fuchsia-600 hover:from-violet-800 hover:to-fuchsia-700 rounded-xl flex items-center justify-center gap-3 px-4 text-lg font-bold text-white shadow-lg shadow-violet-300 transition-all active:scale-[0.98]">
-            <i class="fa-solid fa-wand-magic-sparkles text-yellow-300"></i> GENERATE NEW PASSWORD
-          </button>
-        </form>
-      </section>
+    <section class="card history">
+      <h2>Последние пароли</h2>
+      <ul id="historyList"></ul>
+      <p id="historyEmpty" class="empty">Пока пусто. История хранится только до закрытия вкладки.</p>
+    </section>
 
-      <section data-theme-card class="bg-white/90 border-l-4 border-fuchsia-500 rounded-xl p-5 min-h-[123px] w-full max-w-[618px] flex gap-3 items-start shadow-lg shadow-violet-200/40 transition-colors duration-300">
-        <span class="font-bold text-lg shrink-0">🔒</span>
-        <p><strong>100% Private &amp; Secure:</strong> <span class="text-violet-500">The password is generated locally and is never saved. Only generator settings are kept in localStorage.</span></p>
-      </section>
-
-      <section data-theme-card class="bg-white/90 rounded-xl p-5 w-full max-w-[618px] min-h-[210px] flex flex-col gap-3 shadow-lg shadow-violet-200/40 transition-colors duration-300">
-        <h2 class="text-xl font-bold">Why Use a Strong Password Generator?</h2>
-        <p class="text-violet-500">Creating strong, unique passwords for every account is essential for online security. This generator uses your browser's cryptographic API and lets you customize password length and character types without sending data anywhere.</p>
-      </section>
-    </main>
-    <script src="script.js"></script>
-  </body>
+    <section class="card info">
+      <span class="ico" aria-hidden="true">🔒</span>
+      <div><h2>100% приватно</h2><p>Пароль создаётся прямо в браузере с помощью криптографического генератора <code>crypto.getRandomValues</code> и никуда не отправляется. В localStorage сохраняются только настройки.</p></div>
+    </section>
+  </main>
+  <script src="script.js"></script>
+</body>
 </html>

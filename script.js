@@ -1,217 +1,169 @@
 "use strict";
 
 const STORAGE_KEY = "passwordGeneratorSettings";
-
-const elements = {
-  app: document.getElementById("app"),
-  form: document.getElementById("passwordForm"),
-  output: document.getElementById("passwordOutput"),
-  copyButton: document.getElementById("copyBtn"),
-  copyText: document.getElementById("copyText"),
-  darkModeButton: document.getElementById("darkModeBtn"),
-  lengthInput: document.getElementById("lengthInput"),
-  lengthValue: document.getElementById("lengthValue"),
-  strengthBar: document.getElementById("strengthBar"),
-  strengthText: document.getElementById("strengthText"),
-  optionsError: document.getElementById("optionsError"),
-  uppercase: document.getElementById("uppercaseInput"),
-  lowercase: document.getElementById("lowercaseInput"),
-  numbers: document.getElementById("numbersInput"),
-  symbols: document.getElementById("symbolsInput"),
-};
-
-const characterSets = {
+const AMBIGUOUS = /[0Oo1lI|]/g;
+const SETS = {
   uppercase: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
   lowercase: "abcdefghijklmnopqrstuvwxyz",
   numbers: "0123456789",
   symbols: "!@#$%^&*()_+-=[]{}|;:,.<>?",
 };
+const OPTION_NAMES = Object.keys(SETS);
 
-const optionInputs = [elements.uppercase, elements.lowercase, elements.numbers, elements.symbols];
+const $ = (id) => document.getElementById(id);
+const el = {
+  form: $("passwordForm"),
+  output: $("passwordOutput"),
+  copy: $("copyBtn"),
+  refresh: $("refreshBtn"),
+  theme: $("themeBtn"),
+  length: $("lengthInput"),
+  lengthValue: $("lengthValue"),
+  meter: $("meter").children,
+  strength: $("strengthText"),
+  entropy: $("entropyText"),
+  error: $("optionsError"),
+  noAmbiguous: $("noAmbiguous"),
+  history: $("historyList"),
+  historyEmpty: $("historyEmpty"),
+};
+const history = [];
 
-function getSettings() {
-  return {
-    length: Number(elements.lengthInput.value),
-    uppercase: elements.uppercase.checked,
-    lowercase: elements.lowercase.checked,
-    numbers: elements.numbers.checked,
-    symbols: elements.symbols.checked,
-    darkMode: document.documentElement.classList.contains("dark"),
-  };
+function settings() {
+  const result = { length: Number(el.length.value), noAmbiguous: el.noAmbiguous.checked, dark: document.documentElement.dataset.theme === "dark" };
+  for (const name of OPTION_NAMES) result[name] = $(name).checked;
+  return result;
 }
 
-function saveSettings() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(getSettings()));
-  } catch (error) {
-    console.warn("Не удалось сохранить настройки в localStorage:", error);
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings())); } catch { /* storage unavailable */ }
+}
+
+function load() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch { /* corrupted */ }
+  const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+  if (saved && typeof saved === "object") {
+    const length = Number(saved.length);
+    if (Number.isInteger(length) && length >= 6 && length <= 64) el.length.value = String(length);
+    for (const name of OPTION_NAMES) if (typeof saved[name] === "boolean") $(name).checked = saved[name];
+    if (typeof saved.noAmbiguous === "boolean") el.noAmbiguous.checked = saved.noAmbiguous;
+    setTheme(typeof saved.dark === "boolean" ? saved.dark : prefersDark, false);
+  } else {
+    setTheme(prefersDark, false);
   }
 }
 
-function loadSettings() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (!saved || typeof saved !== "object") return;
-
-    const savedLength = Number(saved.length);
-    if (Number.isInteger(savedLength) && savedLength >= 6 && savedLength <= 32) {
-      elements.lengthInput.value = String(savedLength);
-    }
-
-    for (const name of ["uppercase", "lowercase", "numbers", "symbols"]) {
-      if (typeof saved[name] === "boolean") elements[name].checked = saved[name];
-    }
-    setDarkMode(saved.darkMode === true, false);
-  } catch (error) {
-    console.warn("Настройки localStorage повреждены и будут заменены:", error);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch (storageError) {
-      console.warn("Не удалось очистить localStorage:", storageError);
-    }
-  }
+function setTheme(dark, persist = true) {
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  el.theme.textContent = dark ? "☀️" : "🌙";
+  el.theme.setAttribute("aria-label", dark ? "Включить светлую тему" : "Включить тёмную тему");
+  if (persist) save();
 }
 
-function setDarkMode(isDark, shouldSave = true) {
-  document.documentElement.classList.toggle("dark", isDark);
-  elements.app.classList.toggle("from-slate-950", isDark);
-  elements.app.classList.toggle("via-violet-950", isDark);
-  elements.app.classList.toggle("to-fuchsia-950", isDark);
-  elements.app.classList.toggle("from-violet-100", !isDark);
-  elements.app.classList.toggle("via-fuchsia-50", !isDark);
-  elements.app.classList.toggle("to-purple-200", !isDark);
-
-  document.querySelectorAll("[data-theme-card]").forEach((card) => {
-    card.classList.toggle("bg-slate-900/90", isDark);
-    card.classList.toggle("bg-white/90", !isDark);
-    card.classList.toggle("text-violet-50", isDark);
-  });
-
-  document.querySelectorAll("[data-option-row]").forEach((row) => {
-    row.classList.toggle("bg-violet-900", isDark);
-    row.classList.toggle("bg-violet-100", !isDark);
-  });
-
-  elements.output.classList.toggle("bg-violet-950", isDark);
-  elements.output.classList.toggle("text-violet-50", isDark);
-  elements.output.classList.toggle("bg-violet-100", !isDark);
-  elements.output.classList.toggle("text-violet-950", !isDark);
-
-  const heading = document.querySelector("h1");
-  heading.classList.toggle("text-violet-50", isDark);
-  heading.classList.toggle("text-violet-950", !isDark);
-  elements.darkModeButton.innerHTML = isDark
-    ? '<i class="fa-solid fa-sun"></i>'
-    : '<i class="fa-solid fa-moon"></i>';
-  elements.darkModeButton.setAttribute("aria-label", isDark ? "Включить светлую тему" : "Включить тёмную тему");
-
-  if (shouldSave) saveSettings();
-}
-
-function secureRandomIndex(max) {
-  if (!Number.isInteger(max) || max <= 0) throw new Error("Некорректный диапазон");
+// Unbiased random integer in [0, max) using rejection sampling.
+function randomIndex(max) {
   const limit = Math.floor(0x100000000 / max) * max;
-  const values = new Uint32Array(1);
-  do {
-    crypto.getRandomValues(values);
-  } while (values[0] >= limit);
-  return values[0] % max;
+  const buf = new Uint32Array(1);
+  do crypto.getRandomValues(buf); while (buf[0] >= limit);
+  return buf[0] % max;
 }
 
-function secureShuffle(items) {
+function shuffle(items) {
   for (let i = items.length - 1; i > 0; i -= 1) {
-    const randomIndex = secureRandomIndex(i + 1);
-    [items[i], items[randomIndex]] = [items[randomIndex], items[i]];
+    const j = randomIndex(i + 1);
+    [items[i], items[j]] = [items[j], items[i]];
   }
   return items;
 }
 
-function selectedCharacterSets() {
-  return Object.entries(characterSets)
-    .filter(([name]) => elements[name].checked)
-    .map(([, characters]) => characters);
+function activeSets() {
+  return OPTION_NAMES.filter((name) => $(name).checked).map((name) =>
+    el.noAmbiguous.checked ? SETS[name].replace(AMBIGUOUS, "") : SETS[name]);
 }
 
-function generatePassword(length, sets) {
-  const allCharacters = sets.join("");
-  const password = sets.map((set) => set[secureRandomIndex(set.length)]);
-  while (password.length < length) {
-    password.push(allCharacters[secureRandomIndex(allCharacters.length)]);
-  }
-  return secureShuffle(password).join("");
+// Guarantees at least one character from every selected set.
+function generate(length, sets) {
+  const all = sets.join("");
+  const chars = sets.map((set) => set[randomIndex(set.length)]);
+  while (chars.length < length) chars.push(all[randomIndex(all.length)]);
+  return shuffle(chars).join("");
 }
 
 function updateStrength() {
-  const length = Number(elements.lengthInput.value);
-  const selectedCount = optionInputs.filter((input) => input.checked).length;
-  const score = length + selectedCount * 3;
-  let label = "Weak";
-  let colorClass = "bg-rose-500";
-  let textClass = "text-rose-600";
-
-  if (score >= 34) {
-    label = "Very Strong";
-    colorClass = "bg-violet-700";
-    textClass = "text-violet-700";
-  } else if (score >= 25) {
-    label = "Strong";
-    colorClass = "bg-fuchsia-600";
-    textClass = "text-fuchsia-600";
-  } else if (score >= 17) {
-    label = "Medium";
-    colorClass = "bg-purple-500";
-    textClass = "text-purple-600";
-  }
-
-  const percentage = Math.min(100, Math.max(10, ((score - 6) / 38) * 100));
-  elements.strengthBar.style.width = `${percentage}%`;
-  elements.strengthBar.className = `h-full ${colorClass} transition-all duration-300 rounded-full`;
-  elements.strengthText.textContent = label;
-  elements.strengthText.className = `font-bold ${textClass}`;
-  elements.lengthValue.textContent = String(length);
+  const length = Number(el.length.value);
+  el.lengthValue.textContent = String(length);
+  const pool = activeSets().join("").length;
+  const bits = pool ? Math.round(length * Math.log2(pool)) : 0;
+  const levels = [
+    [0, "Слабый", "#e11d48"],
+    [45, "Средний", "#f59e0b"],
+    [70, "Надёжный", "#22c55e"],
+    [100, "Очень надёжный", "#7c3aed"],
+  ];
+  let level = 0;
+  levels.forEach(([min], i) => { if (bits >= min) level = i; });
+  const [, label, color] = levels[level];
+  Array.from(el.meter).forEach((bar, i) => { bar.style.background = i <= level && bits ? color : ""; });
+  el.strength.textContent = bits ? label : "—";
+  el.strength.style.color = color;
+  el.entropy.textContent = bits ? `≈ ${bits} бит энтропии` : "";
 }
 
-elements.form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const sets = selectedCharacterSets();
-  elements.optionsError.classList.toggle("hidden", sets.length > 0);
-  if (sets.length === 0) {
-    elements.output.value = "";
-    return;
-  }
-  elements.output.value = generatePassword(Number(elements.lengthInput.value), sets);
-});
+function renderHistory() {
+  el.history.replaceChildren(...history.map((pw) => {
+    const li = document.createElement("li");
+    const text = document.createElement("span");
+    text.textContent = pw;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "Копировать";
+    btn.addEventListener("click", async () => { btn.textContent = (await copyText(pw)) ? "Скопировано" : "Ошибка"; setTimeout(() => { btn.textContent = "Копировать"; }, 1400); });
+    li.append(text, btn);
+    return li;
+  }));
+  el.historyEmpty.hidden = history.length > 0;
+}
 
-elements.copyButton.addEventListener("click", async () => {
-  if (!elements.output.value) return;
-  try {
-    await navigator.clipboard.writeText(elements.output.value);
-  } catch (error) {
-    elements.output.select();
-    document.execCommand("copy");
-  }
-  elements.copyText.textContent = "Copied!";
-  window.setTimeout(() => {
-    elements.copyText.textContent = "Copy";
-  }, 1500);
-});
-
-elements.darkModeButton.addEventListener("click", () => {
-  setDarkMode(!document.documentElement.classList.contains("dark"));
-});
-
-elements.lengthInput.addEventListener("input", () => {
+function run() {
+  const sets = activeSets();
+  el.error.hidden = sets.length > 0;
   updateStrength();
-  saveSettings();
-});
+  if (!sets.length) { el.output.value = ""; return; }
+  el.output.value = generate(Number(el.length.value), sets);
+  history.unshift(el.output.value);
+  history.length = Math.min(history.length, 5);
+  renderHistory();
+}
 
-optionInputs.forEach((input) => {
-  input.addEventListener("change", () => {
-    elements.optionsError.classList.add("hidden");
-    updateStrength();
-    saveSettings();
-  });
-});
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = text;
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  }
+}
 
-loadSettings();
-updateStrength();
+el.form.addEventListener("submit", (event) => { event.preventDefault(); run(); });
+el.refresh.addEventListener("click", run);
+el.copy.addEventListener("click", async () => {
+  if (!el.output.value) return;
+  const ok = await copyText(el.output.value);
+  el.copy.textContent = ok ? "Скопировано ✓" : "Не удалось";
+  el.copy.classList.toggle("done", ok);
+  setTimeout(() => { el.copy.textContent = "Копировать"; el.copy.classList.remove("done"); }, 1500);
+});
+el.theme.addEventListener("click", () => setTheme(document.documentElement.dataset.theme !== "dark"));
+el.length.addEventListener("input", () => { updateStrength(); save(); });
+el.length.addEventListener("change", run);
+[...OPTION_NAMES.map($), el.noAmbiguous].forEach((input) => input.addEventListener("change", () => { save(); run(); }));
+
+load();
+run();
